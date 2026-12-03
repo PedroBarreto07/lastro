@@ -1,0 +1,213 @@
+// ─────────────────────────────────────────────────────────────
+// Lastro — schema Prisma (SQLite local)
+// REGRA ESTRITA: toda tabela física segue o padrão tbl_NNN_nome
+// Valores monetários são guardados em CENTAVOS (Int) — nunca float.
+// ─────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Usuários. Nenhum dado pessoal fica em claro:
+///  - nome e e-mail cifrados com AES-256-GCM (AAD = id do usuário)
+///  - e-mail buscável apenas pelo índice cego HMAC-SHA256 (emailHash)
+///  - senha apenas como hash scrypt (bcrypt legado é migrado no login)
+model User {
+  id           String            @id @default(cuid())
+  emailHash    String            @unique
+  emailEnc     String
+  nameEnc      String
+  passwordHash String
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  sessions     Session[]
+  trades       Trade[]
+  theses       Thesis[]
+  targets      AllocationTarget[]
+  alerts       PriceAlert[]
+  movements    CashMovement[]
+  orders       Order[]
+  watchlist    WatchItem[]
+
+  @@map("tbl_001_usuarios")
+}
+
+/// Catálogo de ativos negociados na B3.
+model Asset {
+  id             Int          @id @default(autoincrement())
+  ticker         String       @unique
+  name           String
+  sector         String
+  /// ACAO | FII | ETF — define a regra de IR aplicada
+  type           String
+  /// Preço de referência usado pelo provedor SIMULADO (centavos)
+  basePriceCents Int
+  trades         Trade[]
+  theses         Thesis[]
+  alerts         PriceAlert[]
+  orders         Order[]
+  watchers       WatchItem[]
+
+  @@map("tbl_002_ativos")
+}
+
+/// Operações de compra e venda. A nota opcional é cifrada (AES-256-GCM).
+model Trade {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetId     Int
+  asset       Asset    @relation(fields: [assetId], references: [id])
+  /// BUY | SELL
+  side        String
+  quantity    Int
+  priceCents  Int
+  feesCents   Int      @default(0)
+  /// Data do pregão (00:00 UTC do dia)
+  tradedAt    DateTime
+  noteCipher  String?
+  noteIv      String?
+  noteAuthTag String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, tradedAt])
+  @@map("tbl_003_operacoes")
+}
+
+/// Tese de investimento por ativo — texto privado cifrado (AES-256-GCM).
+model Thesis {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetId    Int
+  asset      Asset    @relation(fields: [assetId], references: [id])
+  ciphertext String
+  iv         String
+  authTag    String
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, assetId])
+  @@map("tbl_004_teses")
+}
+
+/// Metas de alocação por setor definidas pelo próprio usuário (basis points: 10000 = 100%).
+model AllocationTarget {
+  id        String @id @default(cuid())
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sector    String
+  targetBps Int
+
+  @@unique([userId, sector])
+  @@map("tbl_005_metas_alocacao")
+}
+
+/// Alertas de preço avaliados em tempo real pelo stream de cotações.
+model PriceAlert {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetId             Int
+  asset               Asset     @relation(fields: [assetId], references: [id])
+  /// ABOVE | BELOW
+  direction           String
+  targetCents         Int
+  active              Boolean   @default(true)
+  triggeredAt         DateTime?
+  triggeredPriceCents Int?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId, active])
+  @@map("tbl_006_alertas")
+}
+
+/// Movimentações de caixa da conta na corretora simulada (depósitos e saques).
+/// O saldo é derivado: depósitos − saques − compras + vendas (nunca guardado solto).
+model CashMovement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// DEPOSIT | WITHDRAWAL
+  kind        String
+  amountCents Int
+  /// texto exibido no extrato (ex.: "Depósito via Pix")
+  description String
+  occurredAt  DateTime @default(now())
+
+  @@index([userId, occurredAt])
+  @@map("tbl_007_movimentacoes")
+}
+
+/// Ordens enviadas à corretora simulada. Ordens executadas geram uma operação (Trade).
+model Order {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetId          Int
+  asset            Asset     @relation(fields: [assetId], references: [id])
+  /// BUY | SELL
+  side             String
+  /// MARKET | LIMIT
+  type             String
+  quantity         Int
+  limitPriceCents  Int?
+  /// PENDING | FILLED | CANCELLED | REJECTED
+  status           String
+  filledPriceCents Int?
+  feesCents        Int       @default(0)
+  tradeId          String?   @unique
+  rejectReason     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  filledAt         DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("tbl_008_ordens")
+}
+
+/// Lista de ativos favoritos (watchlist) do usuário.
+model WatchItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetId   Int
+  asset     Asset    @relation(fields: [assetId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, assetId])
+  @@map("tbl_009_favoritos")
+}
+
+/// Sessões de login (refresh tokens). Só o SHA-256 do token é guardado.
+/// A cada renovação o token gira; reapresentar um token já girado (roubo) revoga a sessão.
+model Session {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique
+  prevTokenHash String?   @unique
+  createdAt     DateTime  @default(now())
+  lastUsedAt    DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+
+  @@index([userId])
+  @@map("tbl_010_sessoes")
+}
+
+/// Tentativas de login erradas por e-mail (índice cego), cadastrado ou não — assim o bloqueio
+/// temporário não revela quais e-mails existem. Zera no login bem-sucedido.
+model LoginAttempt {
+  emailHash   String    @id
+  failures    Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@map("tbl_011_tentativas_login")
+}

@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Tema claro — papel de livro-caixa com tinta azul */
+  :root {
+    color-scheme: light;
+    --papel: 241 243 239;
+    --folha: 255 255 255;
+    --realce: 233 237 232;
+    --grafite: 22 33 28; /* 16:1 sobre papel */
+    --musgo: 86 98 92; /* 5.7:1 sobre papel */
+    --linha: 220 225 220;
+    --tinta: 43 55 200;
+    --tinta-forte: 34 48 176;
+    --sobre: 255 255 255;
+    --alta: 10 122 82; /* 5.3:1 sobre branco */
+    --baixa: 191 58 46; /* 5.5:1 sobre branco */
+    --aviso: 166 106 0;
+    --sombra: 22 33 28;
+    --pauta: 22 33 28;
+  }
+
+  /* Tema escuro — mesa de operações à noite: verde-carvão, tinta clara */
+  .dark {
+    color-scheme: dark;
+    --papel: 10 14 12;
+    --folha: 18 24 21;
+    --realce: 29 37 33;
+    --grafite: 231 237 233; /* 15:1 sobre folha */
+    --musgo: 150 163 156; /* 7:1 sobre folha */
+    --linha: 41 51 46;
+    --tinta: 132 143 255; /* 6:1 sobre folha */
+    --tinta-forte: 158 167 255;
+    --sobre: 10 14 12;
+    --alta: 63 209 147;
+    --baixa: 255 118 104;
+    --aviso: 240 180 60;
+    --sombra: 0 0 0;
+    --pauta: 231 237 233;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-papel font-sans text-grafite antialiased;
+    min-height: 100dvh;
+    font-feature-settings: 'ss01';
+    /* pauta de livro-caixa, muito sutil */
+    background-image: linear-gradient(to bottom, rgb(var(--pauta) / 0.03) 1px, transparent 1px);
+    background-size: 100% 2rem;
+  }
+  :focus-visible {
+    outline: 3px solid rgb(var(--tinta));
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  ::selection {
+    background: rgb(var(--tinta) / 0.22);
+  }
+  dialog {
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    max-width: none;
+    max-height: none;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  /* ocultar valores: borra os números da conta dentro de .sensivel */
+  .sensivel .num,
+  .num.sensivel,
+  .sensivel-bloco {
+    transition: filter 0.25s ease;
+  }
+  html.privado .sensivel .num,
+  html.privado .num.sensivel {
+    filter: blur(0.42em);
+    user-select: none;
+  }
+  html.privado .sensivel-bloco {
+    filter: blur(10px);
+    pointer-events: none;
+    user-select: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sensivel .num,
+    .num.sensivel,
+    .sensivel-bloco {
+      transition: none;
+    }
+  }
+  /* troca de tema: revelação circular a partir do botão (View Transitions API) */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+}
+
+@layer components {
+  .campo {
+    @apply w-full rounded-xl border border-linha bg-folha px-4 py-3 text-grafite placeholder:text-musgo/70
+      transition-colors focus:border-tinta focus:outline-none focus:ring-2 focus:ring-tinta/25 focus-visible:outline-none;
+  }
+  .rotulo {
+    @apply mb-1.5 block text-sm font-semibold text-grafite;
+  }
+  .botao-primario {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-tinta px-6 font-semibold text-sobre
+      transition-colors hover:bg-tinta-forte disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .botao-secundario {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-linha bg-folha px-4 text-sm font-semibold
+      text-grafite transition-colors hover:border-musgo/50 disabled:opacity-50;
+  }
+  .botao-compra {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-alta px-6 font-semibold text-sobre
+      transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .botao-venda {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-baixa px-6 font-semibold text-sobre
+      transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .cartao {
+    @apply rounded-3xl border border-linha bg-folha shadow-folha;
+  }
+  .selo {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide;
+  }
+  .kbd {
+    @apply rounded-md border border-linha bg-papel px-1.5 py-0.5 font-sans text-[0.7rem] font-semibold text-musgo;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .scroll-snap-x {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .scroll-snap-x::-webkit-scrollbar {
+    display: none;
+  }
+  .sem-barra {
+    scrollbar-width: none;
+  }
+  .sem-barra::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

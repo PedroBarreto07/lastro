@@ -1,0 +1,22 @@
+{
+  "name": "lastro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lastro — gestão de carteira de ações da B3 com cotações ao vivo e IR apurado (NestJS + Prisma + React + Framer Motion)",
+  "license": "MIT",
+  "scripts": {
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "setup": "node scripts/setup-env.mjs && npm --prefix backend run setup",
+    "dev": "concurrently -n api,web -c yellow,blue \"npm --prefix backend run start:dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "e2e": "npm --prefix frontend run e2e",
+    "e2e:install": "npm --prefix frontend run e2e:install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

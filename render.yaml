@@ -1,0 +1,40 @@
+# Lastro no Render — um serviço só: o NestJS serve a API em /api e o build do React (frontend/dist).
+# Plano free: 512 MB, dorme após 15 min sem acesso e o disco é temporário. Por isso o start
+# aplica as migrations e recria a conta demo (demo@lastro.dev / Demo@2026) a cada subida.
+services:
+  - type: web
+    name: lastro
+    runtime: node
+    plan: free
+    region: virginia # a mais próxima do Brasil; não dá para trocar depois de criado
+    autoDeployTrigger: commit
+    # --include=dev: nest, prisma, tsc, vite e ts-node (usado pelo seed) são devDependencies
+    buildCommand: >-
+      npm ci --include=dev --prefix backend &&
+      npm ci --include=dev --prefix frontend &&
+      npm --prefix backend run prisma:generate &&
+      npm --prefix backend run build &&
+      npm --prefix frontend run build
+    startCommand: npm --prefix backend run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      # SQLite em backend/prisma/ — apagado a cada deploy, restart ou spin-down
+      - key: DATABASE_URL
+        value: file:./prod.db
+      - key: MARKET_DATA_PROVIDER
+        value: yahoo
+      # Preenchidos no painel ao criar o Blueprint (nunca no repositório).
+      # Não use generateValue: ele gera 44 caracteres base64, e a API exige JWT_SECRET
+      # com 48+ caracteres em produção e ENCRYPTION_KEY com 64 caracteres hexadecimais.
+      - key: JWT_SECRET
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
