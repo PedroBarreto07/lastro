@@ -24,8 +24,7 @@ Uma **corretora simulada da B3**, completa, com cotações reais, ordens a merca
 
 <br />
 
-<!-- TODO: trocar pelo link real depois do primeiro deploy no Render -->
-🌐 **Ver online:** [https://SEU-SERVICO.onrender.com](https://SEU-SERVICO.onrender.com) · conta demo `demo@lastro.dev` / `Demo@2026`<br />
+🌐 **Ver online:** [https://lastro-vt9k.onrender.com](https://lastro-vt9k.onrender.com) · conta demo `demo@lastro.dev` / `Demo@2026`<br />
 <sub>Servidor gratuito: o primeiro acesso depois de um tempo parado leva cerca de 1 minuto.</sub>
 
 <br />
